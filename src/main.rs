@@ -1,4 +1,5 @@
 mod bridge;
+mod launch;
 
 use base64::Engine;
 use serde_json::{json, Value};

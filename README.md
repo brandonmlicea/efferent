@@ -76,6 +76,8 @@ The toolbar button shows whether a server is connected, lets you rename the brow
 
 Every tool takes `browser` to pick one by name; `EFFERENT_BROWSER=Thorium` sets the default.
 
+If no browser connects within 3 s and the browser is not running, the server starts Google Chrome and waits up to 30 s for the extension to connect. `EFFERENT_LAUNCH` changes that: set it to a browser's path to start that one instead, or to `off` to never start one. A browser that is already running is never started again.
+
 ## Signing in
 
 Your browser is already signed in to Google, Apple, Microsoft and GitHub, so Claude never needs a password. A "Sign in with Google" button opens its popup with `window.open`, which Chrome's popup blocker drops on a synthetic click, so efferent clicks buttons named like that (and anything on `accounts.google.com`, including Google's button inside its iframe) with real input. The popup becomes the tab Claude works in, it picks your account, and when the popup closes Claude is back on the page, signed in. The popup window is sent behind yours as soon as it opens.

@@ -444,6 +444,9 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
 });
 chrome.alarms.create("dial", { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(dial);
+// Wakes this worker as soon as the browser starts (e.g. when the server launches it),
+// rather than waiting for some other event.
+chrome.runtime.onStartup.addListener(dial);
 setInterval(dial, 2000);
 dial();
 badge();

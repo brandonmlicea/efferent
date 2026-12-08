@@ -98,14 +98,36 @@ pub fn connected() -> Vec<Arc<Browser>> {
     all
 }
 
-pub fn pick(name: Option<&str>) -> Result<Arc<Browser>, String> {
-    for _ in 0..80 {
-        if !browsers().lock().unwrap().is_empty() { break }
+fn wait(for_: Duration) -> bool {
+    let end = Instant::now() + for_;
+    while Instant::now() < end {
+        if !browsers().lock().unwrap().is_empty() { return true }
         thread::sleep(Duration::from_millis(100));
+    }
+    !browsers().lock().unwrap().is_empty()
+}
+
+pub fn pick(name: Option<&str>) -> Result<Arc<Browser>, String> {
+    // The extension dials every 2 s, so a running browser connects within 3 s.
+    // If none has, start the browser and give it time to load the extension.
+    let mut why = String::new();
+    if !wait(Duration::from_secs(3)) {
+        match crate::launch::start() {
+            Ok(()) => { wait(Duration::from_secs(30)); }
+            Err(s) => {
+                why = match s {
+                    crate::launch::Skipped::Off => String::new(),
+                    crate::launch::Skipped::Running(exe) => format!(" {exe} is running, so efferent did not start it again: the extension is not loaded, is paused, or is still waking up."),
+                    crate::launch::Skipped::NotFound => " efferent could not find Google Chrome to start it; set EFFERENT_LAUNCH to the browser's path.".into(),
+                    crate::launch::Skipped::Failed(e) => format!(" efferent could not start the browser ({e})."),
+                };
+                wait(Duration::from_secs(5));
+            }
+        }
     }
     let all = connected();
     if all.is_empty() {
-        return Err("No browser is connected. Open a Chromium browser with the efferent extension installed (chrome://extensions, Developer mode, Load unpacked, the extension folder) and make sure it is switched on in its toolbar button.".into());
+        return Err(format!("No browser is connected.{why} Open a Chromium browser with the efferent extension installed (chrome://extensions, Developer mode, Load unpacked, the extension folder) and make sure it is switched on in its toolbar button."));
     }
     let env = std::env::var("EFFERENT_BROWSER").ok();
     let Some(want) = name.map(String::from).or(env) else { return Ok(all[0].clone()) };
